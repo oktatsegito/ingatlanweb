@@ -16,13 +16,16 @@ import Swal from 'sweetalert2'
 import {
     getProperties,
     createProperty,
-    deleteProperty
+    deleteProperty,
+    updateProperty
 } from './propertyService.js'
 
 // deleteProperty(13)
 
-console.log(await getProperties())
+
+
 var propertyList = await getProperties()
+var adding = true
 
 const doc = {
     tbody: document.querySelector('#tbody'),
@@ -37,20 +40,84 @@ doc.propertyForm.addEventListener('submit', (event) => {
     const propertyForm = new FormData(event.target)
 
     const property = {
+        id: Number(propertyForm.get('id')),
         type: propertyForm.get('type'),
-        price: propertyForm.get('price'),
+        price: Number(propertyForm.get('price')),
         city: propertyForm.get('city'),
-        baseArea: propertyForm.get('baseArea')
+        baseArea: Number(propertyForm.get('baseArea'))
     }
 
     startSave(property)
 })
 
-function deleteOneProperty() {
+function deleteOneProperty(id) {
     deleteProperty(id)
+    propertyList = propertyList.filter(prop => prop.id !== id)
+    render()
 }
 
 window.deleteOneProperty = deleteOneProperty
+
+
+function editProperty(e) {
+    adding = false
+    propertyForm.id.value = e.getAttribute('data-id')
+    propertyForm.type.value = e.getAttribute('data-type')
+    propertyForm.price.value = e.getAttribute('data-price')
+    propertyForm.city.value = e.getAttribute('data-city')
+    propertyForm.baseArea.value = e.getAttribute('data-baseArea')
+
+}
+
+window.editProperty = editProperty
+
+doc.aboutButton.addEventListener('click', () => {
+    Swal.fire({
+        title: 'Ingatlan',
+        text: 'Erős István, IN, 2026-04-23'
+    })
+})
+
+function startSave(property) {
+    if(adding) {
+        createNewProperty(property)
+    }else {
+        updateOneProperty(property)
+    }
+
+// 1. Megkeressük a modal példányt az ID alapján
+    const modalElement = document.querySelector('#exampleModal')
+    const modalInstance = bootstrap.Modal.getInstance(modalElement)
+    
+    // 2. Bezárjuk a modalt
+    if (modalInstance) {
+        modalInstance.hide()
+    }
+
+    // 3. Opcionális: Űrlap alaphelyzetbe állítása
+    doc.propertyForm.reset()    
+    
+}
+async function createNewProperty(property) {
+    const res = await createProperty(property)
+    propertyList.push(res)
+    render()
+    console.log(res)
+
+}
+async function updateOneProperty(property) {
+    console.log(property)
+    await updateProperty(property)
+    propertyList = propertyList.map(prop => {
+        if(prop.id === property.id) {
+            return property
+        }else {
+            return prop
+        }
+    })
+    render()
+    adding = true
+}
 
 function render() {
     var rows = ''
@@ -63,9 +130,20 @@ function render() {
             <td>${prop.city}</td>
             <td>${prop.baseArea}</td>
             <td>
-                <button onclick="deleteOneProperty()"
+                <button onclick="deleteOneProperty(${prop.id})"
                 class="btn btn-danger">
                 Törlés
+                </button>
+                <button onclick="editProperty(this)"
+                data-bs-toggle="modal" data-bs-target="#exampleModal"
+                class="btn btn-success"
+                data-id="${prop.id}"
+                data-type="${prop.type}"
+                data-price="${prop.price}"
+                data-city="${prop.city}"
+                data-baseArea="${prop.baseArea}"
+                >
+                Szerkesztés
                 </button>
             </td>
         </tr>
@@ -75,29 +153,5 @@ function render() {
     doc.tbody.innerHTML = rows
 }
 
-// window.addEventListener('load', () => {
-//     render()
-// })
 
 render()
-
-doc.aboutButton.addEventListener('click', () => {
-    Swal.fire({
-        title: 'Ingatlan',
-        text: 'Erős István, IN, 2026-04-23'
-    })
-})
-
-function startSave(property) {
-    createNewProperty(property)
-    
-}
-async function createNewProperty(property) {
-    const res = await createProperty(property)
-    propertyList.push(property)
-    render()
-    console.log(res)
-
-}
-function updateOneProperty() { }
-
